@@ -2,7 +2,7 @@ name: csd-klondike
 title: CSD Klondike
 base: core24
 version: '1.0.0'
-license: MIT
+license: GPL-3.0-or-later
 contact: public@csd.ca
 website: https://github.com/calab/klondike
 summary: Classic Klondike solitaire card game
