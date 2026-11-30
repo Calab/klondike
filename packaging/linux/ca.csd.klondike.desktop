@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=CSD Appname
+GenericName=App Name
+Comment=This is a game
+Exec=csd-appname
+Type=Application
+Terminal=false
+Icon=ca.csd.appname
+Categories=Game;
+Keywords=game;
+StartupWMClass=csd-appname

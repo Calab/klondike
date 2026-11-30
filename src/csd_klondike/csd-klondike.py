@@ -3,26 +3,26 @@
 Klondike Solitaire (draw 1 or draw 3) with animated cards, built on pyglet 2.x.
 
 Install:   pip install pyglet          (Windows: py -m pip install pyglet)
-Run:       python csd-klondike.py [--refresh] [resource-folder]
+Run:       python csd-klondike.py [--refresh] [assets-folder]
            (Windows: py csd-klondike.py ...)
 Options:   --refresh   rebuild the image cache (see below) even if it exists
            -h, --help  show a short usage message and exit
 
-Resources
-    All pictures and sounds live in one "resource folder". Inside it there is
+Assets
+    All pictures and sounds live in one "assets folder". Inside it there is
     one folder for every set of card faces, named cards_1, cards_2, cards_3,
     ... (as many as you like), and a folder for the sounds:
-        resources/
+        assets/
             cards_1/    one complete set of card faces
             cards_2/    another set of card faces (optional)
             cards_3/    ...
             card-backs/ the card backs (shared by all the sets)
             sounds/     the sound effects
-    The game looks for the resource folder in these places (first match wins):
-    the path given on the command line, then a folder named "resources" next
-    to this script, then one named "resources" in the current folder.
+    The game looks for the assets folder in these places (first match wins):
+    the path given on the command line, then a folder named "assets" next
+    to this script, then one named "assets" in the current folder.
 
-Card face sets (resources/cards_1, cards_2, ...)
+Card face sets (assets/cards_1, cards_2, ...)
     The sets are used in numeric order (cards_2 before cards_10). The
     "Card Faces" button (or the F key) switches to the next set, and after
     the last one starts again at cards_1. The chosen set is remembered.
@@ -34,14 +34,14 @@ Card face sets (resources/cards_1, cards_2, ...)
     A set folder may also hold "empty.png" (the empty-pile marker). A set
     without one uses the empty.png of the first set that has one.
 
-Table background (resources/background.png)
-    If the resource folder holds a file named \"background.png\", it is used
+Table background (assets/background.png)
+    If the assets folder holds a file named \"background.png\", it is used
     as the picture behind the cards instead of the plain green colour. It is
     scaled to cover the whole window (keeping its proportions, so a little of
     the edge may be cut off) and follows the window when it is resized. With
     no such file, or if it cannot be read, the green colour is used.
 
-Card backs (resources/card-backs)
+Card backs (assets/card-backs)
     Any number of card backs, named "back_1.png", "back_2.png", "back_3.png",
     ... The backs are used in numeric order (back_2 before back_10); the Card
     Back button (or the B key) steps through them and then starts again at
@@ -58,7 +58,7 @@ Card backs (resources/card-backs)
     ~/.config/csd-klondike (on Windows: %LOCALAPPDATA%\\csd-klondike),
     creating the folder if needed; later launches load those files, which is
     much faster. The background picture is not cached: it is read
-    from the resource folder every time (keep it a moderate size, since a
+    from the assets folder every time (keep it a moderate size, since a
     large PNG is slow to decode, especially without the Pillow library).
     The window appears at once with a \"Loading...\" message that
     names what is being loaded (images, sounds), so a slow start never looks
@@ -67,7 +67,7 @@ Card backs (resources/card-backs)
     (including adding or removing a card back), and the files are safe to
     delete. Start the game with --refresh to rebuild all of them anyway.
 
-Sounds (resources/sounds)
+Sounds (assets/sounds)
     These files are used (.mp3, .wav, .ogg or .flac):
         card_placement  a card lands on a pile        flip          a card turns over
         illegal         a move is not allowed         refill_stock  waste goes back to stock
@@ -149,7 +149,7 @@ Source layout (top to bottom):
      constants & helpers
      Assets ............ loads the pictures from ONE folder (a card set, or the backs)
      CardSets .......... all the card sets and the card backs, and what is selected
-     Sounds ............ loads the sound effects from resources/sounds and plays them
+     Sounds ............ loads the sound effects from assets/sounds and plays them
      *Drawable classes . draw one card face / back / slot, either from an image
                          (ImageDrawable) or with plain shapes (Shape*)
      Card .............. one playing card: position, animation, flip, drawing
@@ -220,6 +220,14 @@ from pyglet import media as pymedia
 from pyglet import display as pydisplay
 from pyglet.window import key, mouse
 
+from pathlib import Path
+if hasattr(sys, "_MEIPASS"):
+    # Point working directory to the unpacked PyInstaller bundle root
+    os.chdir(sys._MEIPASS)
+else:
+    # During VS Code development, create/use a symlink or point to project root
+    os.chdir(Path(__file__).resolve().parents[2])
+
 # --------------------------------------------------------------------------
 # Constants
 # --------------------------------------------------------------------------
@@ -246,11 +254,11 @@ RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
 SLOT_FILL = (16, 92, 52)        # colours of empty-pile markers (shape fallback)
 SLOT_EDGE = (70, 140, 100)
 IMG_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".bmp")
-# Names of the resource folder and the two folders inside it.
-RESOURCE_DIR = "resources"
+# Names of the assets folder and the two folders inside it.
+ASSETS_DIR = "assets"
 SOUNDS_SUBDIR = "sounds"
 BACKS_SUBDIR = "card-backs"          # the card backs live here, shared by every set
-BACKGROUND_NAME = "background.png"   # optional table picture, in the resource folder
+BACKGROUND_NAME = "background.png"   # optional table picture, in the assets folder
 # Card face sets live in folders named cards_1, cards_2, ... (any number).
 CARDS_DIR_PATTERN = re.compile(r"cards_(\d+)", re.IGNORECASE)
 # How card file names are translated into ranks and suits when loading images.
@@ -341,7 +349,7 @@ def make_label(text, weight="normal", **kw):
 
 
 # --------------------------------------------------------------------------
-# Image assets (from the resources/cards folder)
+# Image assets (from the assets/cards folder)
 # --------------------------------------------------------------------------
 def _natural_key(text):
     """Sort key that compares the digits inside a name as NUMBERS, so that
@@ -455,13 +463,13 @@ def _load_sound(data, ext, streaming=False):
         data, ext, lambda path: pymedia.load(path, streaming=False))
 
 
-def find_resource_dir(arg=None):
-    """Find the resource folder (the one that holds "cards_1", "cards_2", ...,
+def find_assets_dir(arg=None):
+    """Find the assets folder (the one that holds "cards_1", "cards_2", ...,
     "card-backs" and "sounds").
 
     Looked for in this order, first match wins: the path given on the command
-    line (`arg`), a folder named "resources" next to this script, a folder
-    named "resources" in the current folder. Returns None if there is none."""
+    line (`arg`), a folder named "assets" next to this script, a folder
+    named "assets" in the current folder. Returns None if there is none."""
     here = os.path.dirname(os.path.abspath(__file__))
     # Build the list of places to look, best choice first ("cands" =
     # candidates); the first one that really is a folder wins.
@@ -469,46 +477,46 @@ def find_resource_dir(arg=None):
     if arg:
         cands.append(arg)
         if not os.path.isdir(arg):
-            say(f"warning: resource folder '{arg}' not found; "
-                f"looking for '{RESOURCE_DIR}' instead.")
+            say(f"warning: assets folder '{arg}' not found; "
+                f"looking for '{ASSETS_DIR}' instead.")
     for base in (here, os.getcwd()):
-        cands.append(os.path.join(base, RESOURCE_DIR))
+        cands.append(os.path.join(base, ASSETS_DIR))
     for c in cands:
         if os.path.isdir(c):
             return c
     return None
 
 
-def resource_subdir(resource_dir, name):
-    """The folder `name` (e.g. "sounds") inside the resource folder, or None
-    if there is no resource folder or it has no such folder."""
-    if not resource_dir:
+def assets_subdir(assets_dir, name):
+    """The folder `name` (e.g. "sounds") inside the assets folder, or None
+    if there is no assets folder or it has no such folder."""
+    if not assets_dir:
         return None
-    path = os.path.join(resource_dir, name)
+    path = os.path.join(assets_dir, name)
     return path if os.path.isdir(path) else None
 
 
-def find_card_sets(resource_dir):
-    """The card face sets in the resource folder, as a list of
+def find_card_sets(assets_dir):
+    """The card face sets in the assets folder, as a list of
     (name, folder path) in numeric order: one entry for every sub-folder
     named cards_<number>. The name is the number as text, e.g. "2".
     Returns an empty list if there are none."""
-    if not resource_dir:
+    if not assets_dir:
         return []
     try:
-        entries = os.listdir(resource_dir)
+        entries = os.listdir(assets_dir)
     except OSError:
         return []
     found = []
     for entry in entries:
-        path = os.path.join(resource_dir, entry)
+        path = os.path.join(assets_dir, entry)
         # fullmatch: the whole folder name must be "cards_" + digits.
         match = CARDS_DIR_PATTERN.fullmatch(entry)
         if match and os.path.isdir(path):
             found.append((match.group(1), path))
     # Numeric order, so cards_2 comes before cards_10.
     found.sort(key=lambda item: _natural_key(item[0]))
-    if not found and os.path.isdir(os.path.join(resource_dir, "cards")):
+    if not found and os.path.isdir(os.path.join(assets_dir, "cards")):
         say("note: found a 'cards' folder but no 'cards_1', 'cards_2', ... "
             "folders. Rename 'cards' to 'cards_1' to use it.")
     return found
@@ -734,15 +742,15 @@ def _read_cache(path, sig):
     return items
 
 
-def find_background(resource_dir):
-    """Path of background.png in the resource folder (any capitalisation of
+def find_background(assets_dir):
+    """Path of background.png in the assets folder (any capitalisation of
     the name), or None if there is none."""
-    if not resource_dir:
+    if not assets_dir:
         return None
     try:
-        for name in os.listdir(resource_dir):
+        for name in os.listdir(assets_dir):
             if name.lower() == BACKGROUND_NAME:
-                path = os.path.join(resource_dir, name)
+                path = os.path.join(assets_dir, name)
                 if os.path.isfile(path):
                     return path
     except Exception:
@@ -762,8 +770,8 @@ def load_background(path):
 
 class Assets:
     """The pictures from ONE folder: either a card set (the card faces and
-    the empty-pile marker, e.g. resources/cards_1) or the card backs
-    (resources/card-backs). `kinds` says which kind of image to read. It must
+    the empty-pile marker, e.g. assets/cards_1) or the card backs
+    (assets/card-backs). `kinds` says which kind of image to read. It must
     be created AFTER the window exists (textures need an OpenGL context).
     Which set is shown, and which back, is decided by CardSets."""
 
@@ -780,7 +788,7 @@ class Assets:
         if not source:
             if not quiet:
                 say("No card images found (looked for "
-                    f"{RESOURCE_DIR}/cards_1, cards_2, ...); "
+                    f"{ASSETS_DIR}/cards_1, cards_2, ...); "
                     "drawing cards with shapes.")
             return
         label = os.path.basename(os.path.normpath(source))  # e.g. "cards_2"
@@ -899,7 +907,7 @@ class CardSets:
       - empty.png comes from the selected set when it has one; otherwise from
         the first other set that does. (A cheap look at the file names,
         _scan_set, tells us which one without loading it.)
-      - Card backs come from ONE folder (resources/card-backs) and are the
+      - Card backs come from ONE folder (assets/card-backs) and are the
         same whichever set of faces is selected. The selected back is
         remembered by NAME ("3")."""
 
@@ -920,17 +928,17 @@ class CardSets:
         self._backs = None              # the backs' Assets, loaded on first use
         if not sets:
             say("No card images found (looked for "
-                f"{RESOURCE_DIR}/cards_1, cards_2, ...); "
+                f"{ASSETS_DIR}/cards_1, cards_2, ...); "
                 "drawing cards with shapes.")
         if not self._back_names:
-            say(f"No card backs found (looked for {RESOURCE_DIR}/{BACKS_SUBDIR}); "
+            say(f"No card backs found (looked for {ASSETS_DIR}/{BACKS_SUBDIR}); "
                 "drawing the card backs with shapes.")
             # Backs left in the old place (inside a card set) are no longer
             # used: point that out, because it is an easy thing to miss.
             stray = [f"cards_{n}" for n in self.names if self._scan[n][1]]
             if stray:
                 say(f"note: card backs found in {', '.join(stray)} are not used "
-                    f"any more; move them to {RESOURCE_DIR}/{BACKS_SUBDIR}.")
+                    f"any more; move them to {ASSETS_DIR}/{BACKS_SUBDIR}.")
         if refresh:                     # --refresh: rebuild every cache now
             for name in self.names:
                 self._get(name)
@@ -1056,13 +1064,13 @@ class CardSets:
 
 
 # --------------------------------------------------------------------------
-# Sound effects (from the resources/sounds folder)
+# Sound effects (from the assets/sounds folder)
 # --------------------------------------------------------------------------
 class Sounds:
     """Loads the sound files and plays them by name, e.g. play("flip").
 
     The sound files are read from the given folder (normally
-    resources/sounds). A file's name (without extension) is the name of the
+    assets/sounds). A file's name (without extension) is the name of the
     sound. Every problem is handled quietly, so the game still works without
     sound."""
 
@@ -1080,7 +1088,7 @@ class Sounds:
         self.players = []           # short effects that are currently playing
         self.long_player = None     # the one applause / lose_game clip playing
         if not source:
-            say(f"No sound files found (looked for {RESOURCE_DIR}/{SOUNDS_SUBDIR}); "
+            say(f"No sound files found (looked for {ASSETS_DIR}/{SOUNDS_SUBDIR}); "
                 "playing without sound.")
             return
         try:
@@ -3149,24 +3157,24 @@ class Solitaire(pyglet.window.Window):
 
 if __name__ == "__main__":
     # argparse reads the command line and also provides -h / --help for free.
-    # The resource folder is an optional positional argument; --refresh is a
+    # The assets folder is an optional positional argument; --refresh is a
     # flag (it is either given or not) and may appear anywhere.
     parser = argparse.ArgumentParser(description="Klondike Solitaire")
-    parser.add_argument("resources", nargs="?",
-                        help="the resource folder, which holds the card face "
+    parser.add_argument("assets", nargs="?",
+                        help="the assets folder, which holds the card face "
                              "folders 'cards_1', 'cards_2', ..., a 'card-backs' "
                              "folder and a 'sounds' folder (default: a folder "
-                             f"named '{RESOURCE_DIR}' next to this script)")
+                             f"named '{ASSETS_DIR}' next to this script)")
     parser.add_argument("--refresh", action="store_true",
                         help="rebuild the image cache even if it already exists")
     args = parser.parse_args()
-    # Find the resource folder, then the card sets (cards_1, cards_2, ...), the
+    # Find the assets folder, then the card sets (cards_1, cards_2, ...), the
     # card backs and the sounds folder inside it. Either may be missing: the game then falls
     # back to drawn cards / no sound.
-    resources = find_resource_dir(args.resources)
-    Solitaire(find_card_sets(resources),
-              resource_subdir(resources, SOUNDS_SUBDIR),
+    assets = find_assets_dir(args.assets)
+    Solitaire(find_card_sets(assets),
+              assets_subdir(assets, SOUNDS_SUBDIR),
               refresh_cache=args.refresh,
-              backs_dir=resource_subdir(resources, BACKS_SUBDIR),
-              background=find_background(resources))
+              backs_dir=assets_subdir(assets, BACKS_SUBDIR),
+              background=find_background(assets))
     pyglet.app.run()

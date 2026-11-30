@@ -1,0 +1,11 @@
+Package: klondike
+Version: 1.0.0
+Section: games
+Priority: optional
+Architecture: amd64
+Maintainer: Steve Norton <public@csd.ca>
+Depends: libopenal1, libpulse0
+Description: Classic Klondike solitaire card game
+ CSD Klondike is a clean, lightweight implementation of the classic
+ Klondike solitaire card game for the desktop.
+

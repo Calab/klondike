@@ -1,0 +1,31 @@
+name: csd-klondike
+title: CSD Klondike
+base: core24
+version: '1.0.0'
+license: MIT
+contact: public@csd.ca
+website: https://github.com/calab/klondike
+summary: Classic Klondike solitaire card game
+description: |
+  CSD Klondike is a clean, lightweight implementation of the classic
+  Klondike solitaire card game for the desktop.
+confinement: strict
+grade: stable
+
+apps:
+  csd-klondike:
+    command: bin/csd-klondike
+    extensions: [gnome]
+    plugs:
+      - opengl
+      - audio-playback
+
+parts:
+  binary:
+    plugin: dump
+    source: dist
+    organize:
+      csd-klondike: bin/csd-klondike
+    stage-packages:
+      - libopenal1
+      - libpulse0

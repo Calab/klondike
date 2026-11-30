@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csd-klondike"
+version = "1.0.0"
+description = "Classic Klondike solitaire card game"
+requires-python = ">=3.11, <3.14"
+dependencies = [
+    "pyglet>=2.1.0",
+    "pillow>=11.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pyinstaller>=6.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
