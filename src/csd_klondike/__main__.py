@@ -55,8 +55,8 @@ Card backs (assets/card-backs)
     The first launch decodes the images and saves the raw pixels, one file per
     set ("cards_1.cache", "cards_2.cache", ...) plus one for the card backs
     ("card-backs.cache"), in the folder
-    ~/.config/csd-klondike (on Windows: %LOCALAPPDATA%\\csd-klondike),
-    creating the folder if needed; later launches load those files, which is
+    ~/.config/csd-klondike (macOS: ~/Library/Application Support/csd-klondike,
+    Windows: %APPDATA%\\csd-klondike), creating the folder if needed; later launches load those files, which is
     much faster. The background picture is not cached: it is read
     from the assets folder every time (keep it a moderate size, since a
     large PNG is slow to decode, especially without the Pillow library).
@@ -204,6 +204,7 @@ import io
 import json
 import math
 import os
+import shutil
 import random
 import re
 import struct
@@ -569,18 +570,36 @@ SETTINGS_NAME = "settings.json"
 CACHE_MAGIC = b"KCACHE1\n"
 
 
-def _cache_dir():
-    """The folder that holds the cache file.
+def _config_dir(home=None, platform=None):
+    """The usual per-user folder for this system. It holds the settings file and
+    the image caches (the caches are rebuilt if they are missing).
 
-    Linux (and anything else): ~/.config/csd-klondike
-    Windows: %LOCALAPPDATA%\\csd-klondike, the usual place for per-user cache data
-    (if that variable is missing, its normal location under the home folder).
-    os.path.expanduser("~") is the user's home folder on every system."""
+    Linux:   ~/.config/csd-klondike
+    macOS:   ~/Library/Application Support/csd-klondike
+    Windows: %APPDATA%\\csd-klondike"""
+    home = home or os.path.expanduser("~")
+    platform = platform or sys.platform
+    if platform.startswith("win"):
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    elif platform == "darwin":
+        base = os.path.join(home, "Library", "Application Support")
+    else:
+        base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, APP_DIR_NAME)
+
+
+def _cache_dir():
+    return _config_dir()
+
+
+def _old_settings_path():
+    """Where earlier versions kept settings.json (it differs from _config_dir on
+    macOS and Windows)."""
     home = os.path.expanduser("~")
     if sys.platform.startswith("win"):
         base = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
-        return os.path.join(base, APP_DIR_NAME)
-    return os.path.join(home, ".config", APP_DIR_NAME)
+        return os.path.join(base, APP_DIR_NAME, SETTINGS_NAME)
+    return os.path.join(home, ".config", APP_DIR_NAME, SETTINGS_NAME)
 
 
 def _cache_path(stem="cards_1"):
@@ -596,9 +615,22 @@ def _settings_path():
     return os.path.join(_cache_dir(), SETTINGS_NAME)
 
 
+def _migrate_old_settings():
+    """The first time the new folder is used, copy settings.json over from the
+    folder earlier versions used. The old file is left where it is."""
+    old, new = _old_settings_path(), _settings_path()
+    if old != new and os.path.isfile(old) and not os.path.exists(new):
+        try:
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            shutil.copy2(old, new)
+        except OSError:
+            pass
+
+
 def read_settings():
     """Load the saved settings as a dict. A missing, unreadable or damaged
     file simply gives an empty dict, so the defaults are used."""
+    _migrate_old_settings()
     try:
         with open(_settings_path(), "r", encoding="utf-8") as f:
             data = json.load(f)
