@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Full release checklist: private/RELEASING.md (local only, not in git).
 # Tag the current commit as v<version>, where <version> is __version__ in
 # src/csd_klondike/__init__.py. Does not push; run `git push origin <tag>`.
 set -e
