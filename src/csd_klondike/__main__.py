@@ -1917,6 +1917,18 @@ class Solitaire(pyglet.window.Window):
         remembered so that it can still be saved if the window cannot be asked
         for its position at the moment it is closed."""
         self._last_pos = (x, y)
+        self._request_save()
+
+    def _request_save(self):
+        """Save the settings shortly after the last window change. Saving only
+        when the window is closed loses the size if the game is ended another
+        way, such as Command+Q on a Mac, which does not close the window."""
+        if getattr(self, "_ready", False):
+            pyglet.clock.unschedule(self._save_later)
+            pyglet.clock.schedule_once(self._save_later, 0.75)
+
+    def _save_later(self, dt):
+        self.save_settings()
 
     @staticmethod
     def _position_ok(x, y):
@@ -2165,6 +2177,7 @@ class Solitaire(pyglet.window.Window):
         # right after the window appears) needs no new layout.
         if getattr(self, "_ready", False) and (width, height) != self._laid_out_size:
             self.apply_layout()
+            self._request_save()
 
     def targets(self):
         """Where every card should be, given the current logical state.
@@ -2631,7 +2644,10 @@ class Solitaire(pyglet.window.Window):
         """Convert a window size from pyglet to the units the Window constructor takes.
         On a Retina Mac pyglet reports framebuffer pixels (twice the points), so saving
         them as they are would double the window at every launch."""
-        ratio = self.scale if sys.platform == "darwin" else 1.0
+        try:
+            ratio = self.scale if sys.platform == "darwin" else 1.0
+        except Exception:
+            ratio = 1.0
         return int(width / ratio), int(height / ratio)
 
     def on_close(self):
@@ -2647,6 +2663,7 @@ class Solitaire(pyglet.window.Window):
                 and (self.stuck or not self.has_useful_move())):
             self.losses += 1
             self.game_active = False        # never count the same game twice
+        pyglet.clock.unschedule(self._save_later)
         self.save_settings()
         super().on_close()
 
