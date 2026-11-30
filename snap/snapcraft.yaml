@@ -3,7 +3,7 @@ title: CSD Klondike
 base: core24
 adopt-info: binary   # the version is set from the package in the part below
 license: GPL-3.0-or-later
-contact: public@csd.ca
+contact: snapcraft@csd.ca
 website: https://github.com/calab/klondike
 summary: Classic Klondike solitaire card game
 description: |
