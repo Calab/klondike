@@ -11,6 +11,7 @@
 # 3. Un-ignore Python source code (excluding __pycache__)
 !src/
 !src/**
+src/csd_klondike.egg-info/
 __pycache__/
 *.py[cod]
 
