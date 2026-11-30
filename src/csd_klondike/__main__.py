@@ -3,8 +3,8 @@
 Klondike Solitaire (draw 1 or draw 3) with animated cards, built on pyglet 2.x.
 
 Install:   pip install pyglet          (Windows: py -m pip install pyglet)
-Run:       python csd-klondike.py [--refresh] [assets-folder]
-           (Windows: py csd-klondike.py ...)
+Run:       python -m csd_klondike [--refresh] [assets-folder]
+           (Windows: py -m csd_klondike ...)   or the installed command: csd-klondike
 Options:   --refresh   rebuild the image cache (see below) even if it exists
            -h, --help  show a short usage message and exit
 
@@ -220,13 +220,7 @@ from pyglet import media as pymedia
 from pyglet import display as pydisplay
 from pyglet.window import key, mouse
 
-from pathlib import Path
-if hasattr(sys, "_MEIPASS"):
-    # Point working directory to the unpacked PyInstaller bundle root
-    os.chdir(sys._MEIPASS)
-else:
-    # During VS Code development, create/use a symlink or point to project root
-    os.chdir(Path(__file__).resolve().parents[2])
+from csd_klondike import __version__
 
 # --------------------------------------------------------------------------
 # Constants
@@ -3155,16 +3149,19 @@ class Solitaire(pyglet.window.Window):
         self._loading_label = None          # the game is on screen: loading is over
 
 
-if __name__ == "__main__":
+def main():
     # argparse reads the command line and also provides -h / --help for free.
     # The assets folder is an optional positional argument; --refresh is a
     # flag (it is either given or not) and may appear anywhere.
-    parser = argparse.ArgumentParser(description="Klondike Solitaire")
+    parser = argparse.ArgumentParser(prog="csd-klondike",
+                                     description="Klondike Solitaire")
     parser.add_argument("assets", nargs="?",
                         help="the assets folder, which holds the card face "
                              "folders 'cards_1', 'cards_2', ..., a 'card-backs' "
                              "folder and a 'sounds' folder (default: a folder "
                              f"named '{ASSETS_DIR}' next to this script)")
+    parser.add_argument("--version", action="version",
+                        version=f"%(prog)s {__version__}")
     parser.add_argument("--refresh", action="store_true",
                         help="rebuild the image cache even if it already exists")
     args = parser.parse_args()
@@ -3178,3 +3175,7 @@ if __name__ == "__main__":
               backs_dir=assets_subdir(assets, BACKS_SUBDIR),
               background=find_background(assets))
     pyglet.app.run()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,11 +1,11 @@
 [Desktop Entry]
-Name=CSD Appname
-GenericName=App Name
-Comment=This is a game
-Exec=csd-appname
+Name=CSD Klondike
+GenericName=Solitaire
+Comment=Classic Klondike solitaire card game
+Exec=csd-klondike
 Type=Application
 Terminal=false
-Icon=ca.csd.appname
-Categories=Game;
-Keywords=game;
-StartupWMClass=csd-appname
+Icon=ca.csd.klondike
+Categories=Game;CardGame;
+Keywords=game;solitaire;klondike;cards;
+StartupWMClass=csd-klondike

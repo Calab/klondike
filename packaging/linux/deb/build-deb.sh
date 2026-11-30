@@ -2,7 +2,10 @@
 set -e
 APP_NAME="klondike"
 PKG_NAME="csd-$APP_NAME"
-VERSION="1.0.0"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$HERE"
+VERSION="$(python3 ../../version.py)"
+python3 ../../version.py check
 ARCH="amd64"
 PKG_DIR="build/${PKG_NAME}_${VERSION}_${ARCH}"
 
@@ -17,7 +20,7 @@ mkdir -p "$PKG_DIR/usr/share/metainfo"
 mkdir -p "$PKG_DIR/usr/share/doc/$PKG_NAME"
 
 # 2. Copy dpkg control & copyright files
-cp control "$PKG_DIR/DEBIAN/control"
+sed "s/@VERSION@/$VERSION/" control > "$PKG_DIR/DEBIAN/control"
 cp copyright "$PKG_DIR/usr/share/doc/$PKG_NAME/copyright"
 
 # 3. Copy PyInstaller binary & desktop metadata

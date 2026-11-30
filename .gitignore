@@ -15,12 +15,14 @@ src/csd_klondike.egg-info/
 __pycache__/
 *.py[cod]
 
-# 4. Un-ignore runtime game assets
-!assets/
-!assets/**
+# 4. Game assets live inside the package (src/csd_klondike/assets), covered by !src/** above
 
 # 5. Un-ignore PyInstaller spec file
+!.github/
+!.github/**
 !packaging/
+!packaging/version.py
+!packaging/release.sh
 !packaging/pyinstaller/
 !packaging/pyinstaller/*.spec
 

@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+import re
 import sys
 from pathlib import Path
 
@@ -6,8 +7,12 @@ from pathlib import Path
 SPEC_DIR = Path(SPECPATH).resolve()
 ROOT_DIR = SPEC_DIR.parents[1]
 
-ENTRY_SCRIPT = str(ROOT_DIR / "src" / "csd_klondike" / "csd-klondike.py")
-ASSETS_DIR = str(ROOT_DIR / "assets")
+PACKAGE_DIR = ROOT_DIR / "src" / "csd_klondike"
+ENTRY_SCRIPT = str(PACKAGE_DIR / "__main__.py")
+ASSETS_DIR = str(PACKAGE_DIR / "assets")
+
+# The version comes from the single source of truth, the package itself
+VERSION = re.search(r'^__version__ = "(.+)"', (PACKAGE_DIR / "__init__.py").read_text(), re.M).group(1)
 
 # Pick the native executable icon based on the build OS
 if sys.platform == "win32":
@@ -56,4 +61,5 @@ if sys.platform == "darwin":
         name="CSD Klondike.app",
         icon=APP_ICON,
         bundle_identifier="ca.csd.klondike",
+        version=VERSION,
     )

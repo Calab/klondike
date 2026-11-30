@@ -1,7 +1,7 @@
 name: csd-klondike
 title: CSD Klondike
 base: core24
-version: '1.0.0'
+adopt-info: binary   # the version is set from the package in the part below
 license: GPL-3.0-or-later
 contact: public@csd.ca
 website: https://github.com/calab/klondike
@@ -23,6 +23,9 @@ apps:
 parts:
   binary:
     plugin: dump
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$CRAFT_PROJECT_DIR/src/csd_klondike/__init__.py")"
     source: dist
     organize:
       csd-klondike: bin/csd-klondike

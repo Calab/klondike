@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "csd-klondike"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Classic Klondike solitaire card game"
 requires-python = ">=3.11, <3.14"
 dependencies = [
@@ -17,6 +17,15 @@ dev = [
     "pyinstaller>=6.0",
 ]
 
+[project.scripts]
+csd-klondike = "csd_klondike.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "csd_klondike.__version__"}
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+csd_klondike = ["assets/**/*"]
 

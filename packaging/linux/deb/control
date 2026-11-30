@@ -1,5 +1,5 @@
-Package: klondike
-Version: 1.0.0
+Package: csd-klondike
+Version: @VERSION@
 Section: games
 Priority: optional
 Architecture: amd64
