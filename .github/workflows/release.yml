@@ -26,9 +26,9 @@ jobs:
         shell: bash                 # same shell syntax on every OS, even Windows
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"    # pyproject allows >=3.11,<3.14
 
@@ -68,7 +68,7 @@ jobs:
           esac
           ls -l out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.label }}
           path: out/*
@@ -80,7 +80,7 @@ jobs:
     permissions:
       contents: write               # needed to create a release
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: files
           merge-multiple: true      # put all platforms' files in one folder
