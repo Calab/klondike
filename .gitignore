@@ -44,5 +44,6 @@ __pycache__/
 # 7. Un-ignore Windows & macOS icons
 !packaging/windows/
 !packaging/windows/*.ico
+!packaging/windows/*.iss
 !packaging/macos/
 !packaging/macos/*.icns
