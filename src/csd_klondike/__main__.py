@@ -654,6 +654,19 @@ def _screens():
         return []
 
 
+def _screen_limit(screen):
+    """The biggest window (width, height) that fits on a monitor, in the units the
+    Window constructor takes. On macOS that is the visible area (no menu bar or
+    Dock) less the title bar; elsewhere it is the whole monitor."""
+    if sys.platform == "darwin":
+        try:
+            vf = screen._ns_screen.visibleFrame()
+            return int(vf.size.width), int(vf.size.height) - 30
+        except Exception:
+            pass
+    return screen.width, screen.height
+
+
 def _source_signature(folder, kinds):
     """A fingerprint of the images a cache holds, used to tell if it is stale.
 
@@ -1679,8 +1692,8 @@ class Solitaire(pyglet.window.Window):
         win = win if isinstance(win, dict) else {}
         # Never open bigger than the biggest monitor, or smaller than allowed.
         screens = _screens()
-        max_w = max([s.width for s in screens] or [10 ** 5])
-        max_h = max([s.height for s in screens] or [10 ** 5])
+        max_w = max([_screen_limit(s)[0] for s in screens] or [10 ** 5])
+        max_h = max([_screen_limit(s)[1] for s in screens] or [10 ** 5])
         width = _clamp_int(win.get("width"), MIN_W, max_w, START_W)
         height = _clamp_int(win.get("height"), MIN_H, max_h, START_H)
         # Create the actual OS window (images and sounds need it). It starts
@@ -2592,7 +2605,7 @@ class Solitaire(pyglet.window.Window):
             data["card_back"] = back
         win = data.get("window")
         win = dict(win) if isinstance(win, dict) else {}
-        win["width"], win["height"] = self.width, self.height
+        win["width"], win["height"] = self._window_points(self.width, self.height)
         # Ask the window where it is; if that fails (or gives nonsense, such as
         # the coordinates of a minimised window), use the last position that
         # on_move reported. If neither is usable the old saved position stays.
@@ -2613,6 +2626,13 @@ class Solitaire(pyglet.window.Window):
             if not self._warned_settings:
                 self._warned_settings = True
                 say(f"warning: could not save settings: {e}")
+
+    def _window_points(self, width, height):
+        """Convert a window size from pyglet to the units the Window constructor takes.
+        On a Retina Mac pyglet reports framebuffer pixels (twice the points), so saving
+        them as they are would double the window at every launch."""
+        ratio = self.scale if sys.platform == "darwin" else 1.0
+        return int(width / ratio), int(height / ratio)
 
     def on_close(self):
         """pyglet calls this when the window is closed (the X button, or Esc).
