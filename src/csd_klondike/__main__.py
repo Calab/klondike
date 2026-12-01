@@ -211,6 +211,7 @@ import struct
 import sys
 import tempfile
 import time
+import webbrowser
 import zlib
 
 import pyglet
@@ -229,6 +230,8 @@ from csd_klondike import __version__
 START_W, START_H = 1000, 720    # window size the first time the game runs
 MIN_W, MIN_H = 880, 560         # the window cannot be resized smaller than this
 BAR = 80                        # height of the top bar: two rows (buttons, then status)
+RELEASES_URL = "https://github.com/Calab/klondike/releases"
+SNAP_STORE_URL = "https://snapcraft.io/csd-klondike"
 ROW1_DROP = 40                  # row 1 (buttons): its bottom edge is this far below the window top
 ROW2_DROP = 72                  # row 2 (status line and Reset Stats), measured the same way
 # Card size tuning: smaller numbers = bigger cards (columns then squeeze
@@ -1666,6 +1669,76 @@ class Button:
         self.label.draw()
 
 
+def from_snap_store():
+    """True when running as a snap installed from the Snap Store, which updates itself.
+    Store revisions are plain numbers; a local --dangerous install gets one like "x1"."""
+    return (os.environ.get("SNAP_NAME") == APP_DIR_NAME
+            and os.environ.get("SNAP_REVISION", "").isdigit())
+
+
+class GlobeButton:
+    """A small globe icon that opens a web page (the GitHub releases page, or the Snap Store
+    page for a Store install). `tip` is the text shown while the mouse is over it.
+    It has the same attributes as Button, so it can live in the same self.btns list."""
+
+    SIZE = 28
+    DISC, DISC_HOVER = (50, 90, 160), (70, 120, 200)
+    LINE, LINE_HOVER = (170, 190, 220), (225, 235, 250)
+
+    def __init__(self, x, y, callback, tip):
+        self.x, self.y, self.w, self.h = x, y, self.SIZE, self.SIZE
+        self.callback = callback
+        self.tip = tip
+        self.drop = 0                       # (unused: the globe does not follow the top bar)
+        self.right = None
+        self.hover = False
+        self.parts = []                     # the shapes; rebuilt when the button moves
+        self._built = None                  # (x, y, hover) the shapes were built for
+
+    def set_text(self, text):
+        pass                                # (a globe has no text)
+
+    def set_y(self, y):
+        pass                                # (stays in the bottom-left corner)
+
+    def set_x(self, x):
+        pass
+
+    def contains(self, px, py):
+        return self.x <= px <= self.x + self.w and self.y <= py <= self.y + self.h
+
+    def _build(self):
+        for part in self.parts:
+            part.delete()
+        cx, cy = self.x + self.w / 2, self.y + self.h / 2
+        r = self.w / 2 - 1
+        line_color = self.LINE_HOVER if self.hover else self.LINE
+        self.parts = [shapes.Circle(cx, cy, r, segments=32,
+                                    color=self.DISC_HOVER if self.hover else self.DISC)]
+
+        def ring(rx, ry):
+            return [(cx + rx * math.cos(a * math.tau / 32), cy + ry * math.sin(a * math.tau / 32))
+                    for a in range(32)]
+
+        def line(*pts, closed=False):
+            self.parts.append(shapes.MultiLine(*pts, closed=closed, thickness=1.2,
+                                               color=line_color))
+        line(*ring(r, r), closed=True)                  # outline
+        line(*ring(r * 0.5, r), closed=True)            # curved meridian
+        line((cx - r, cy), (cx + r, cy))                # equator
+        line((cx, cy - r), (cx, cy + r))                # central meridian
+        for k in (-0.5, 0.5):                           # latitudes
+            half = r * math.sqrt(1 - k * k)
+            line((cx - half, cy + r * k), (cx + half, cy + r * k))
+        self._built = (self.x, self.y, self.hover)
+
+    def draw(self):
+        if self._built != (self.x, self.y, self.hover):
+            self._build()
+        for part in self.parts:
+            part.draw()
+
+
 class Slot:
     """An empty-pile marker (uses empty.png when available).
 
@@ -2087,6 +2160,14 @@ class Solitaire(pyglet.window.Window):
         self.btn_reset = Button("Reset Stats", 0, by2, 130, 26, self.reset_stats,
                                 drop=ROW2_DROP, right=20)
         self.btns.append(self.btn_reset)
+        # The globe sits in the bottom-left corner. It opens the Snap Store page for a Store
+        # install and the GitHub releases page for anything else.
+        self.store_install = from_snap_store()
+        self.btn_globe = GlobeButton(
+            14, 14, self.open_web_page,
+            "Snap Store page" if self.store_install else "GitHub released versions")
+        self.btns.append(self.btn_globe)
+        self._tip = None
 
         # Row 2 text: moves/time on the left, wins/losses next to the Reset
         # button on the right. (Positions are set in apply_layout.)
@@ -2900,6 +2981,38 @@ class Solitaire(pyglet.window.Window):
                 return ("found", i), [p[-1]]
         return None
 
+    def open_web_page(self):
+        """The Snap Store page for a Store snap, the GitHub releases page otherwise."""
+        try:
+            webbrowser.open(SNAP_STORE_URL if self.store_install else RELEASES_URL)
+        except Exception:
+            pass
+
+    def on_mouse_motion(self, x, y, dx, dy):
+        """pyglet calls this when the mouse moves with no button down."""
+        if getattr(self, "_ready", False):
+            self.btn_globe.hover = self.btn_globe.contains(x, y)
+
+    def on_mouse_leave(self, x, y):
+        if getattr(self, "_ready", False):
+            self.btn_globe.hover = False
+
+    def draw_tooltip(self):
+        """The globe's tooltip: a small box just above the globe."""
+        g = self.btn_globe
+        if not g.hover:
+            return
+        if self._tip is None:
+            self._tip = make_label(g.tip, font_size=12, anchor_x="left",
+                                   anchor_y="center", color=(255, 255, 255, 255))
+        lab = self._tip
+        lab.x, lab.y = g.x + g.w + 4, g.y + g.h + 22
+        bg = shapes.BorderedRectangle(lab.x - 6, lab.y - 12,
+                                      lab.content_width + 12, 24, border=1,
+                                      color=(8, 50, 30), border_color=(150, 214, 172))
+        bg.draw()
+        lab.draw()
+
     def on_mouse_press(self, x, y, button, modifiers):
         """pyglet calls this when a mouse button goes down at (x, y)."""
         # Buttons work at any time (even while the board is locked).
@@ -3195,7 +3308,8 @@ class Solitaire(pyglet.window.Window):
             self.bg.draw()                  # plain green table
         self.top_bar.draw()                 # darker bar across the top
         for b in self.btns:
-            b.draw()
+            if b is not self.btn_globe:     # (the globe is drawn last, over the cards)
+                b.draw()
         self.info.draw()
         self.stats_lbl.draw()
         for s in self.slots:
@@ -3215,6 +3329,8 @@ class Solitaire(pyglet.window.Window):
         elif self.notice_time > 0:          # the brief "moves are available" note
             self.notice_shadow.draw()
             self.notice_lbl.draw()
+        self.btn_globe.draw()               # always on top, so cards never hide it
+        self.draw_tooltip()
         self._loading_label = None          # the game is on screen: loading is over
 
 
