@@ -63,7 +63,7 @@ jobs:
             Linux)
               cp dist/csd-klondike "out/csd-klondike-$VERSION-${{ matrix.label }}"
               bash packaging/linux/deb/build-deb.sh
-              cp packaging/linux/deb/build/*.deb out/
+              cp packaging/linux/deb/build/*.deb "out/csd-klondike-$VERSION-${{ matrix.label }}.deb"
               cp "${{ steps.snap.outputs.snap }}" out/
               ;;
             Windows)
