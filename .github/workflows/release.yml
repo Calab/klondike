@@ -50,6 +50,10 @@ jobs:
       - name: Build with PyInstaller
         run: python -m PyInstaller --clean --noconfirm packaging/pyinstaller/csd-klondike.spec
 
+      - name: Install rpmbuild (Linux only)
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends rpm
+
       - name: Build the snap (Linux only)
         if: runner.os == 'Linux'
         id: snap
@@ -64,6 +68,8 @@ jobs:
               cp dist/csd-klondike "out/csd-klondike-$VERSION-${{ matrix.label }}"
               bash packaging/linux/deb/build-deb.sh
               cp packaging/linux/deb/build/*.deb "out/csd-klondike-$VERSION-${{ matrix.label }}.deb"
+              bash packaging/linux/rpm/build-rpm.sh
+              cp packaging/linux/rpm/build/RPMS/x86_64/*.rpm "out/csd-klondike-$VERSION-${{ matrix.label }}.rpm"
               cp "${{ steps.snap.outputs.snap }}" out/
               ;;
             Windows)

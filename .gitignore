@@ -40,6 +40,9 @@ __pycache__/
 !packaging/linux/deb/control
 !packaging/linux/deb/copyright
 !packaging/linux/deb/build-deb.sh
+!packaging/linux/rpm/
+!packaging/linux/rpm/csd-klondike.spec
+!packaging/linux/rpm/build-rpm.sh
 
 # 7. Un-ignore Windows & macOS icons
 !packaging/windows/
