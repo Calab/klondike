@@ -7,6 +7,7 @@
 !pyproject.toml
 !README.md
 !LICENSE
+!screenshot.png
 
 # 3. Un-ignore Python source code (excluding __pycache__)
 !src/
