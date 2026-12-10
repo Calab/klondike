@@ -54,11 +54,6 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get install -y --no-install-recommends rpm
 
-      - name: Build the snap (Linux only)
-        if: runner.os == 'Linux'
-        id: snap
-        uses: snapcore/action-build@v1   # packs snap/snapcraft.yaml around dist/
-
       - name: Package the result
         run: |
           VERSION="$(python packaging/version.py)"
@@ -70,7 +65,6 @@ jobs:
               cp packaging/linux/deb/build/*.deb "out/csd-klondike-$VERSION-${{ matrix.label }}.deb"
               bash packaging/linux/rpm/build-rpm.sh
               cp packaging/linux/rpm/build/RPMS/x86_64/*.rpm "out/csd-klondike-$VERSION-${{ matrix.label }}.rpm"
-              cp "${{ steps.snap.outputs.snap }}" out/
               ;;
             Windows)
               cp dist/csd-klondike.exe "out/csd-klondike-$VERSION-${{ matrix.label }}.exe"
@@ -92,10 +86,48 @@ jobs:
           esac
           ls -l out
 
-      - uses: actions/upload-artifact@v6
+      # archive: false uploads each file as-is (no zip), one step per file
+      - name: Upload binary (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
         with:
-          name: csd-klondike-${{ matrix.label }}   # includes the app name so downloads from several apps do not clash
-          path: out/*
+          path: out/*-linux-x86_64
+          archive: false
+
+      - name: Upload .deb (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.deb
+          archive: false
+
+      - name: Upload .rpm (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.rpm
+          archive: false
+
+      - name: Upload exe (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*-windows-x86_64.exe
+          archive: false
+
+      - name: Upload installer (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*-setup.exe
+          archive: false
+
+      - name: Upload .dmg (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.dmg
+          archive: false
 
   release:
     name: Create draft release
@@ -105,7 +137,7 @@ jobs:
     permissions:
       contents: write               # needed to create a release
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true      # put all platforms' files in one folder

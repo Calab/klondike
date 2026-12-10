@@ -231,7 +231,6 @@ START_W, START_H = 1000, 720    # window size the first time the game runs
 MIN_W, MIN_H = 880, 560         # the window cannot be resized smaller than this
 BAR = 80                        # height of the top bar: two rows (buttons, then status)
 RELEASES_URL = "https://github.com/Calab/klondike/releases"
-SNAP_STORE_URL = "https://snapcraft.io/csd-klondike"
 ROW1_DROP = 40                  # row 1 (buttons): its bottom edge is this far below the window top
 ROW2_DROP = 72                  # row 2 (status line and Reset Stats), measured the same way
 # Card size tuning: smaller numbers = bigger cards (columns then squeeze
@@ -1669,16 +1668,8 @@ class Button:
         self.label.draw()
 
 
-def from_snap_store():
-    """True when running as a snap installed from the Snap Store, which updates itself.
-    Store revisions are plain numbers; a local --dangerous install gets one like "x1"."""
-    return (os.environ.get("SNAP_NAME") == APP_DIR_NAME
-            and os.environ.get("SNAP_REVISION", "").isdigit())
-
-
 class GlobeButton:
-    """A small globe icon that opens a web page (the GitHub releases page, or the Snap Store
-    page for a Store install). `tip` is the text shown while the mouse is over it.
+    """A small globe icon that opens a web page (the GitHub releases page). `tip` is the text shown while the mouse is over it.
     It has the same attributes as Button, so it can live in the same self.btns list."""
 
     SIZE = 28
@@ -2160,12 +2151,8 @@ class Solitaire(pyglet.window.Window):
         self.btn_reset = Button("Reset Stats", 0, by2, 130, 26, self.reset_stats,
                                 drop=ROW2_DROP, right=20)
         self.btns.append(self.btn_reset)
-        # The globe sits in the bottom-left corner. It opens the Snap Store page for a Store
-        # install and the GitHub releases page for anything else.
-        self.store_install = from_snap_store()
-        self.btn_globe = GlobeButton(
-            14, 14, self.open_web_page,
-            "Snap Store page" if self.store_install else "GitHub released versions")
+        # The globe sits in the bottom-left corner and opens the GitHub releases page.
+        self.btn_globe = GlobeButton(14, 14, self.open_web_page, "GitHub released versions")
         self.btns.append(self.btn_globe)
         self._tip = None
 
@@ -2982,9 +2969,9 @@ class Solitaire(pyglet.window.Window):
         return None
 
     def open_web_page(self):
-        """The Snap Store page for a Store snap, the GitHub releases page otherwise."""
+        """Open the GitHub releases page."""
         try:
-            webbrowser.open(SNAP_STORE_URL if self.store_install else RELEASES_URL)
+            webbrowser.open(RELEASES_URL)
         except Exception:
             pass
 
