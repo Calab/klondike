@@ -1,21 +1,39 @@
 #!/usr/bin/env bash
-# Build an .rpm around dist/csd-klondike (run PyInstaller first).
-# Result: packaging/linux/rpm/build/RPMS/x86_64/*.rpm
-set -e
+# Build the .rpm around dist/<name> (run PyInstaller first).
+# The same script is used by every CSD app: it takes the app name from the
+# csd-<app>.spec file next to it. Needs rpmbuild ("sudo apt install rpm" on Debian/Ubuntu).
+# Result: packaging/linux/rpm/build/<name>-<version>-1.<dist>.x86_64.rpm
+set -euo pipefail
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
-cd "$HERE"
-VERSION="$(python3 ../../version.py)"
-python3 ../../version.py check
 
-rm -rf build
-mkdir -p build/SOURCES
-cp "$ROOT/dist/csd-klondike" ../ca.csd.klondike.desktop ../ca.csd.klondike.metainfo.xml \
-   ../icons/ca.csd.klondike.png "$ROOT/LICENSE" build/SOURCES/
+specs=("$HERE"/csd-*.spec)
+[ ${#specs[@]} -eq 1 ] && [ -f "${specs[0]}" ] || { echo "expected exactly one csd-*.spec in $HERE" >&2; exit 1; }
+SPEC="${specs[0]}"
+NAME="$(basename "$SPEC" .spec)"       # csd-blackbox
+APPID="${NAME#csd-}"                   # blackbox
 
-rpmbuild -bb csd-klondike.spec \
-  --define "_topdir $HERE/build" \
-  --define "_sourcedir $HERE/build/SOURCES" \
-  --define "_version $VERSION"
+command -v rpmbuild >/dev/null || {
+    echo "rpmbuild is required to build the RPM (install the rpm package)" >&2
+    exit 1
+}
+VERSION="$(python3 "$ROOT/packaging/version.py")"
+python3 "$ROOT/packaging/version.py" check
 
-echo "Built: $(ls "$HERE"/build/RPMS/*/*.rpm)"
+rm -rf "$HERE/build"
+TOPDIR="$HERE/build/rpmbuild"
+mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+cp "$ROOT/dist/$NAME" \
+   "$ROOT/packaging/linux/ca.csd.$APPID.desktop" \
+   "$ROOT/packaging/linux/ca.csd.$APPID.metainfo.xml" \
+   "$ROOT/packaging/linux/icons/ca.csd.$APPID.png" \
+   "$ROOT/LICENSE" "$TOPDIR/SOURCES/"
+
+rpmbuild -bb \
+    --define "_topdir $TOPDIR" \
+    --define "pkg_version $VERSION" \
+    "$SPEC"
+
+cp "$TOPDIR"/RPMS/*/*.rpm "$HERE/build/"
+echo "Built: $(ls "$HERE"/build/*.rpm)"

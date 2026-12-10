@@ -6,6 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "csd-klondike"
 dynamic = ["version"]
 description = "Classic Klondike solitaire card game"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.11, <3.14"
 dependencies = [
     "pyglet>=2.1.0",

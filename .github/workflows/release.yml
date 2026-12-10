@@ -64,7 +64,7 @@ jobs:
               bash packaging/linux/deb/build-deb.sh
               cp packaging/linux/deb/build/*.deb "out/csd-klondike-$VERSION-${{ matrix.label }}.deb"
               bash packaging/linux/rpm/build-rpm.sh
-              cp packaging/linux/rpm/build/RPMS/x86_64/*.rpm "out/csd-klondike-$VERSION-${{ matrix.label }}.rpm"
+              cp packaging/linux/rpm/build/*.rpm "out/csd-klondike-$VERSION-${{ matrix.label }}.rpm"
               ;;
             Windows)
               cp dist/csd-klondike.exe "out/csd-klondike-$VERSION-${{ matrix.label }}.exe"

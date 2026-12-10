@@ -1,35 +1,57 @@
 # Wraps the prebuilt PyInstaller binary; nothing is compiled here.
-# Built by build-rpm.sh, which passes _version and _sourcedir.
+# Built by build-rpm.sh, which passes pkg_version. Only the name, summary, URL
+# and description differ between CSD apps; keep the rest identical.
+
+# The binary is a PyInstaller bundle: stripping it or splitting out debuginfo
+# can corrupt it, so leave it exactly as built. Build-id links are off because
+# every PyInstaller binary shares the same bootloader, so two CSD apps would
+# otherwise try to own the same /usr/lib/.build-id/ file.
 %global debug_package %{nil}
-%global __strip /bin/true
-%global _build_id_links none
 %global __os_install_post %{nil}
+%global _build_id_links none
 
 Name:           csd-klondike
-Version:        %{_version}
-Release:        1
+%global appid %(echo %{name} | sed 's/^csd-//')
+Version:        %{pkg_version}
+Release:        1%{?dist}
 Summary:        Classic Klondike solitaire card game
-License:        GPL-3.0-only
-URL:            https://csd.ca
+License:        GPL-3.0-or-later
+URL:            https://github.com/Calab/klondike
 BuildArch:      x86_64
+
+Source0:        %{name}
+Source1:        ca.csd.%{appid}.desktop
+Source2:        ca.csd.%{appid}.metainfo.xml
+Source3:        ca.csd.%{appid}.png
+Source4:        LICENSE
+
+# Required by soname rather than package name, so it resolves on Fedora, RHEL
+# and openSUSE alike (the libraries are loaded at run time, so rpm does not
+# detect them on its own).
+Requires:       libopenal.so.1()(64bit)
+Requires:       libpulse.so.0()(64bit)
+
+# The binary bundles its own Python and libraries: no dependencies are scanned from it.
 AutoReqProv:    no
-Requires:       openal-soft
-Requires:       pulseaudio-libs
 
 %description
 CSD Klondike is a clean, lightweight implementation of the classic
 Klondike solitaire card game for the desktop.
 
+%prep
+
+%build
+
 %install
-install -Dm755 %{_sourcedir}/csd-klondike %{buildroot}%{_bindir}/csd-klondike
-install -Dm644 %{_sourcedir}/ca.csd.klondike.desktop %{buildroot}%{_datadir}/applications/ca.csd.klondike.desktop
-install -Dm644 %{_sourcedir}/ca.csd.klondike.metainfo.xml %{buildroot}%{_datadir}/metainfo/ca.csd.klondike.metainfo.xml
-install -Dm644 %{_sourcedir}/ca.csd.klondike.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/ca.csd.klondike.png
-install -Dm644 %{_sourcedir}/LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
+install -D -m 0755 %{SOURCE0} %{buildroot}%{_bindir}/%{name}
+install -D -m 0644 %{SOURCE1} %{buildroot}%{_datadir}/applications/ca.csd.%{appid}.desktop
+install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/metainfo/ca.csd.%{appid}.metainfo.xml
+install -D -m 0644 %{SOURCE3} %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/ca.csd.%{appid}.png
+install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
 
 %files
-%license %{_licensedir}/%{name}/LICENSE
-%{_bindir}/csd-klondike
-%{_datadir}/applications/ca.csd.klondike.desktop
-%{_datadir}/metainfo/ca.csd.klondike.metainfo.xml
-%{_datadir}/icons/hicolor/256x256/apps/ca.csd.klondike.png
+%license %{_datadir}/licenses/%{name}/LICENSE
+%{_bindir}/%{name}
+%{_datadir}/applications/ca.csd.%{appid}.desktop
+%{_datadir}/metainfo/ca.csd.%{appid}.metainfo.xml
+%{_datadir}/icons/hicolor/256x256/apps/ca.csd.%{appid}.png
