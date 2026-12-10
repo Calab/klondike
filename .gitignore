@@ -1,4 +1,4 @@
-# 1. Ignore everything by default
+# 1. Ignore everything by default (new files must be whitelisted on purpose)
 *
 
 # 2. Un-ignore root project files
@@ -6,19 +6,19 @@
 !.python-version
 !pyproject.toml
 !README.md
+!CLAUDE.md
 !LICENSE
-!screenshot.png
+!screenshot*.png
 
-# 3. Un-ignore Python source code (excluding __pycache__)
+# 3. Un-ignore Python source code and assets (src/csd_klondike/assets),
+#    excluding caches and build metadata
 !src/
 !src/**
 src/csd_klondike.egg-info/
 __pycache__/
 *.py[cod]
 
-# 4. Game assets live inside the package (src/csd_klondike/assets), covered by !src/** above
-
-# 5. Un-ignore PyInstaller spec file
+# 4. CI workflow and release scripts
 !.github/
 !.github/**
 !packaging/
@@ -27,7 +27,7 @@ __pycache__/
 !packaging/pyinstaller/
 !packaging/pyinstaller/*.spec
 
-# 6. Un-ignore Linux packaging metadata & icons (while keeping build/ ignored)
+# 5. Linux packaging metadata & icons (keeping deb/build/ ignored)
 !packaging/linux/
 !packaging/linux/*.desktop
 !packaging/linux/*.metainfo.xml
@@ -41,9 +41,12 @@ __pycache__/
 !packaging/linux/rpm/csd-klondike.spec
 !packaging/linux/rpm/build-rpm.sh
 
-# 7. Un-ignore Windows & macOS icons
+# 6. Windows & macOS icons
 !packaging/windows/
 !packaging/windows/*.ico
 !packaging/windows/*.iss
 !packaging/macos/
 !packaging/macos/*.icns
+
+# Repository social-preview image: kept here locally, not tracked
+.github/git-icon.png

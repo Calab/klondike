@@ -8,4 +8,4 @@ Terminal=false
 Icon=ca.csd.klondike
 Categories=Game;CardGame;
 Keywords=game;solitaire;klondike;cards;
-StartupWMClass=csd-klondike
+StartupWMClass=Klondike Solitaire
